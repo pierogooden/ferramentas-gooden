@@ -10,7 +10,7 @@ from pathlib import Path
 from datetime import date, datetime
 
 import streamlit as st
-from groq import Groq
+from openai import OpenAI
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from utils.design import inject_css, render_header
@@ -29,16 +29,16 @@ render_header("Ordens de Serviço", "Extração automática → Planilhas Excel"
 
 # ── Configuração da API ───────────────────────────────────────────────────────
 try:
-    api_key = st.secrets["GROQ_API_KEY"]
+    api_key = st.secrets["OPENROUTER_API_KEY"]
 except Exception:
     import os
-    api_key = os.getenv("GROQ_API_KEY", "")
+    api_key = os.getenv("OPENROUTER_API_KEY", "")
 
 if not api_key:
-    st.error("⚠️ GROQ_API_KEY não configurada em .streamlit/secrets.toml")
+    st.error("⚠️ OPENROUTER_API_KEY não configurada em .streamlit/secrets.toml")
     st.stop()
 
-client = Groq(api_key=api_key)
+client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
 
 # ── Inicializa session_state ───────────────────────────────────────────────────
 if "dados_os" not in st.session_state:
@@ -88,7 +88,7 @@ def extrair_os(imagem_bytes: bytes, media_type: str) -> dict:
     b64 = base64.standard_b64encode(imagem_bytes).decode()
     try:
         resp = client.chat.completions.create(
-            model="qwen/qwen3.6-27b",
+            model="google/gemini-2.5-flash",
             messages=[{
                 "role": "user",
                 "content": [
@@ -98,7 +98,6 @@ def extrair_os(imagem_bytes: bytes, media_type: str) -> dict:
             }],
             max_tokens=2000,
             temperature=0,
-            reasoning_effort="none",  # desativa thinking mode do Qwen3
         )
     except Exception:
         return {"_erro": "api"}
